@@ -59,5 +59,35 @@ def get_all_courses(conn):
 
 
 # BEGIN (write your solution here)
+def save_lesson(conn, lesson):
+    values = (lesson.course_id, lesson.name, lesson.text)
+    with conn.cursor(row_factory=namedtuple_row) as cur:
+        if lesson.id is None:
+            cur.execute(
+                "INSERT INTO lessons (course_id, name, text) VALUES (%s, %s, %s) RETURNING id",
+                values,
+            )
+            lesson.id = cur.fetchone().id
+        else:
+            cur.execute(
+                "UPDATE lessons SET course_id = %s, name = %s, text = %s WHERE id = %s",
+                (*values, lesson.id),
+            )
+    return lesson.id
 
+
+def find_lesson(conn, lesson_id):
+    with conn.cursor(row_factory=namedtuple_row) as cur:
+        cur.execute("SELECT id, course_id, name, text FROM lessons WHERE id = %s", (lesson_id,))
+        row = cur.fetchone()
+        return Lesson(**row._asdict()) if row else None
+
+
+def get_course_lessons(conn, course_id):
+    with conn.cursor(row_factory=namedtuple_row) as cur:
+        cur.execute(
+            "SELECT id, course_id, name, text FROM lessons WHERE course_id = %s ORDER BY id",
+            (course_id,),
+        )
+        return [Lesson(**row._asdict()) for row in cur]
 # END
